@@ -17,7 +17,7 @@ An [EXILED](https://github.com/ExMod-Team/EXILED) plugin for SCP: Secret Laborat
 - **First blood** - a broadcast to everyone the moment the round's first kill happens.
 - **Revenge kills** - a hint when a player kills the specific person who killed them last.
 - **Comeback/underdog kills** - a hint when a player gets a kill while at critically low health.
-- **Team wipes** - a CASSIE announcement, alarm and all, when an entire team (SCPs, Class-D, Scientists, Chaos Insurgency, or Foundation Forces) is fully eliminated by death - an escaping player recruited into another team doesn't count as a wipe. Scientists can be left out with `team_wipe_include_scientists`.
+- **Team wipes** - a CASSIE announcement (its words and subtitles in the translation file), alarm and all, when an entire team (SCPs, Class-D, Scientists, Chaos Insurgency, or Foundation Forces) is fully eliminated by death - an escaping player recruited into another team doesn't count as a wipe. Scientists can be left out with `team_wipe_include_scientists`.
 - **Round-end summary** - a single broadcast, shown shortly after the round ends, covering the round's first blood, the first SCP killed, the first team wiped out, the first escape, the longest-surviving human, the top human and SCP killers, the biggest "nemesis" pairing (two players who killed each other at least twice), whoever dealt the most damage to SCPs, whoever dealt the most damage to humans, and whoever dealt the most damage without ever landing a kill. Any line can be turned off by leaving its translation empty.
 - **Colored names** - every player name shown by this plugin uses the color of the role they had at that moment (the role they killed or died as), not whatever they are when the message appears.
 - **Auto-update** - checks this plugin's own GitHub repo for a newer release, and if found, downloads and applies it automatically, restarting the server once the current round ends.
@@ -81,7 +81,7 @@ auto_update_backup: false
 auto_update_restart: true
 ```
 
-All hint and broadcast text is configurable via the generated translation file, including every message's exact wording.
+All hint and broadcast text is configurable via the generated translation file, including every message's exact wording, and so are the team wipe announcements (from v1.9.0): what CASSIE says (`wipe_cassie_scps`, `wipe_cassie_class_d`, `wipe_cassie_chaos_insurgency`, `wipe_cassie_foundation_forces`, `wipe_cassie_scientists`; empty turns that team's announcement off) and their subtitles (`wipe_subtitle_...`, the same names). CASSIE can only say words in its own vocabulary, so its lines stay English; the subtitles can be in any language.
 
 ## For developers
 

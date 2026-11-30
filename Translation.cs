@@ -68,6 +68,36 @@
         [Description("The Scientists team's name as shown in the round-end summary.")]
         public string TeamNameScientists { get; set; } = "Scientists";
 
+        [Description("What CASSIE says when every SCP is dead. Only words in CASSIE's own vocabulary are spoken (unknown words are skipped), with its usual tokens like pitch_ and jam_. Leave a team's line empty for no announcement; the wipe still counts for the round summary.")]
+        public string WipeCassieScps { get; set; } = "ALL SCPSUBJECTS HAVE BEEN SECURED .";
+
+        [Description("What CASSIE says when every Class D is dead.")]
+        public string WipeCassieClassD { get; set; } = "ALL CLASSD PERSONNEL HAVE BEEN SECURED .";
+
+        [Description("What CASSIE says when every Chaos Insurgency member is dead.")]
+        public string WipeCassieChaosInsurgency { get; set; } = "ALL CHAOSINSURGENCY PERSONNEL TERMINATED .";
+
+        [Description("What CASSIE says when every member of the Foundation Forces is dead.")]
+        public string WipeCassieFoundationForces { get; set; } = "ALL FOUNDATION PERSONNEL TERMINATED .";
+
+        [Description("What CASSIE says when every Scientist is dead.")]
+        public string WipeCassieScientists { get; set; } = "ALL SCIENTIST PERSONNEL TERMINATED .";
+
+        [Description("The subtitles of CASSIE's announcement when every SCP is dead. These can be in any language; CASSIE's words above can't.")]
+        public string WipeSubtitleScps { get; set; } = "All SCP subjects have been secured.";
+
+        [Description("The subtitles of CASSIE's announcement when every Class D is dead.")]
+        public string WipeSubtitleClassD { get; set; } = "All Class D personnel have been secured.";
+
+        [Description("The subtitles of CASSIE's announcement when every Chaos Insurgency member is dead.")]
+        public string WipeSubtitleChaosInsurgency { get; set; } = "All Chaos Insurgency personnel terminated.";
+
+        [Description("The subtitles of CASSIE's announcement when every member of the Foundation Forces is dead.")]
+        public string WipeSubtitleFoundationForces { get; set; } = "All Foundation personnel terminated.";
+
+        [Description("The subtitles of CASSIE's announcement when every Scientist is dead.")]
+        public string WipeSubtitleScientists { get; set; } = "All Scientist personnel terminated.";
+
         [Description("The broadcast shown to everyone when a plugin update has been installed and the server will restart once the round ends. {0} is the plugin's name. Leave empty to disable.")]
         public string AutoUpdateRestartBroadcast { get; set; } = "<color=orange>[Update]</color> {0} was updated - the server will restart after this round to apply it.";
     }

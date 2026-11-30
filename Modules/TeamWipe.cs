@@ -65,11 +65,11 @@
 
             (string Cassie, string Subtitle)? cassieAnnouncement = wipedTeam switch
             {
-                Team.SCPs => ("ALL SCPSUBJECTS HAVE BEEN SECURED .", "All SCP subjects have been secured."),
-                Team.ClassD => ("ALL CLASSD PERSONNEL HAVE BEEN SECURED .", "All Class D personnel have been secured."),
-                Team.ChaosInsurgency => ("ALL CHAOSINSURGENCY PERSONNEL TERMINATED .", "All Chaos Insurgency personnel terminated."),
-                Team.FoundationForces => ("ALL FOUNDATION PERSONNEL TERMINATED .", "All Foundation personnel terminated."),
-                Team.Scientists => ("ALL SCIENTIST PERSONNEL TERMINATED .", "All Scientist personnel terminated."),
+                Team.SCPs => (Translation.WipeCassieScps, Translation.WipeSubtitleScps),
+                Team.ClassD => (Translation.WipeCassieClassD, Translation.WipeSubtitleClassD),
+                Team.ChaosInsurgency => (Translation.WipeCassieChaosInsurgency, Translation.WipeSubtitleChaosInsurgency),
+                Team.FoundationForces => (Translation.WipeCassieFoundationForces, Translation.WipeSubtitleFoundationForces),
+                Team.Scientists => (Translation.WipeCassieScientists, Translation.WipeSubtitleScientists),
 
                 _ => null,
             };
@@ -82,7 +82,8 @@
             if (Config.Debug)
                 Log.Debug($"Team wipe detected for {wipedTeam}. Cassie phrase: {cassieAnnouncement.Value.Cassie}.");
 
-            Timing.RunCoroutine(Announce(cassieAnnouncement.Value.Cassie, cassieAnnouncement.Value.Subtitle, waitForCassie: wipedTeam == Team.SCPs), CoroutineTag);
+            if (!string.IsNullOrWhiteSpace(cassieAnnouncement.Value.Cassie))
+                Timing.RunCoroutine(Announce(cassieAnnouncement.Value.Cassie, cassieAnnouncement.Value.Subtitle, waitForCassie: wipedTeam == Team.SCPs), CoroutineTag);
         }
 
         // Custom teams are judged on Dying, while the dying player's role is still intact: by ChangingRole, the plugin
