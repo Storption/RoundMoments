@@ -17,7 +17,7 @@
 
         public override Version RequiredExiledVersion { get; } = new Version(9, 14, 2);
 
-        public override Version Version { get; } = new Version(1, 9, 0);
+        public override Version Version { get; } = new Version(1, 10, 0);
 
         public override void OnEnabled()
         {
@@ -28,6 +28,7 @@
 
             Modules.KillCredit.RegisterEvents();
             Modules.TeamWipe.RegisterEvents();
+            Modules.LastSurvivor.RegisterEvents();
             Modules.KillTracking.RegisterEvents();
             Modules.RoundSummary.RegisterEvents();
             Modules.AutoUpdate.RegisterEvents();
@@ -39,6 +40,7 @@
         {
             Modules.KillCredit.UnregisterEvents();
             Modules.TeamWipe.UnregisterEvents();
+            Modules.LastSurvivor.UnregisterEvents();
             Modules.KillTracking.UnregisterEvents();
             Modules.RoundSummary.UnregisterEvents();
             Modules.AutoUpdate.UnregisterEvents();

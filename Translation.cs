@@ -1,5 +1,6 @@
 ﻿namespace RoundMoments
 {
+    using System.Collections.Generic;
     using System.ComponentModel;
     using Exiled.API.Interfaces;
 
@@ -97,6 +98,46 @@
 
         [Description("The subtitles of CASSIE's announcement when every Scientist is dead.")]
         public string WipeSubtitleScientists { get; set; } = "All Scientist personnel terminated.";
+
+        [Description("What CASSIE may say when the SCPs are down to their last one (SCP-049-2s count as SCPs), one line picked at random each time: CASSIE's words, a |, then the subtitles. CASSIE only says words in its own vocabulary; for a plural, put _SUFFIX_PLURAL_REGULAR after the word, as in GUARD _SUFFIX_PLURAL_REGULAR (CASSIE can't say GUARDS as one word; past tenses like CONFIRMED work as they are). Empty the list for no announcement.")]
+        public List<string> LastSurvivorScps { get; set; } = new()
+        {
+            "ATTENTIONALLPERSONNEL . ONLY 1 SCPSUBJECT IS ALIVE IN THE FACILITY | Attention all personnel. Only 1 SCP subject is alive in the facility.",
+            "SCPSUBJECTS STATUS . 1 SURVIVOR . CONTINUE CONTAINMENT PROCEDURE | SCP subjects status: 1 survivor. Continue containment procedure.",
+            "WARNING . LAST SCPSUBJECT DETECTED . ALL SECURITY PERSONNEL PROCEED WITH CAUTION | Warning. Last SCP subject detected. All security personnel, proceed with caution.",
+        };
+
+        [Description("What CASSIE may say when the Class D are down to their last one.")]
+        public List<string> LastSurvivorClassD { get; set; } = new()
+        {
+            "ATTENTIONALLPERSONNEL . ONLY 1 CLASSD PERSONNEL IS ALIVE IN THE FACILITY | Attention all personnel. Only 1 Class-D personnel is alive in the facility.",
+            "WARNING . LAST CLASSD PERSONNEL DETECTED . SECURITY PERSONNEL LOCATE AND SECURE IMMEDIATELY | Warning. Last Class-D personnel detected. Security personnel, locate and secure immediately.",
+            "CLASSD PERSONNEL STATUS . 1 SURVIVOR . ALL OTHER CLASSD PERSONNEL ARE DEAD | Class-D personnel status: 1 survivor. All other Class-D personnel are dead.",
+        };
+
+        [Description("What CASSIE may say when the Chaos Insurgency is down to its last member.")]
+        public List<string> LastSurvivorChaosInsurgency { get; set; } = new()
+        {
+            "ATTENTIONALLPERSONNEL . ONLY 1 INSURGENT IS ALIVE IN THE FACILITY | Attention all personnel. Only 1 insurgent is alive in the facility.",
+            "CHAOSINSURGENCY STATUS . 1 INSURGENT ALIVE . ALL OTHER INSURGENT _SUFFIX_PLURAL_REGULAR TERMINATED | Chaos Insurgency status: 1 insurgent alive. All other insurgents terminated.",
+            "WARNING . LAST CHAOSINSURGENCY INTRUDER DETECTED . TERMINATE IMMEDIATELY | Warning. Last Chaos Insurgency intruder detected. Terminate immediately.",
+        };
+
+        [Description("What CASSIE may say when the Foundation Forces (NTF and Facility Guards) are down to their last member.")]
+        public List<string> LastSurvivorFoundationForces { get; set; } = new()
+        {
+            "ATTENTIONALLPERSONNEL . ONLY 1 SECURITY UNIT IS ALIVE IN THE FACILITY | Attention all personnel. Only 1 security unit is alive in the facility.",
+            "FOUNDATION FORCES STATUS CRITICAL . 1 SURVIVOR CONFIRMED . CONTAINMENT IS IN DANGER | Foundation forces status critical. 1 survivor confirmed. Containment is in danger.",
+            "WARNING . LAST FOUNDATION UNIT DETECTED . ALL GUARD _SUFFIX_PLURAL_REGULAR AND MTFUNIT _SUFFIX_PLURAL_REGULAR ARE DEAD | Warning. Last Foundation unit detected. All guards and MTF units are dead.",
+        };
+
+        [Description("What CASSIE may say when the Scientists are down to their last one.")]
+        public List<string> LastSurvivorScientists { get; set; } = new()
+        {
+            "ATTENTIONALLPERSONNEL . ONLY 1 SCIENTIST IS ALIVE IN THE FACILITY | Attention all personnel. Only 1 scientist is alive in the facility.",
+            "WARNING . LAST SCIENTIST DETECTED . SECURITY PERSONNEL ESCORT TO SURFACE IMMEDIATELY | Warning. Last scientist detected. Security personnel, escort to surface immediately.",
+            "SCIENCE PERSONNEL STATUS CRITICAL . 1 SURVIVOR CONFIRMED | Science personnel status critical. 1 survivor confirmed.",
+        };
 
         [Description("The broadcast shown to everyone when a plugin update has been installed and the server will restart once the round ends. {0} is the plugin's name. Leave empty to disable.")]
         public string AutoUpdateRestartBroadcast { get; set; } = "<color=orange>[Update]</color> {0} was updated - the server will restart after this round to apply it.";

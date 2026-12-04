@@ -1,6 +1,7 @@
 ﻿namespace RoundMoments.API
 {
     using System;
+    using System.Collections.Generic;
     using Exiled.API.Features;
     using PlayerRoles;
 
@@ -67,5 +68,11 @@
         /// played on a human role, which tend to live the whole round like any SCP.
         /// </summary>
         public bool TracksSurvival { get; set; } = true;
+
+        /// <summary>
+        /// Gets or sets what CASSIE may say when the team is down to its last living member, one line picked at random each
+        /// time: CASSIE's words, a <c>|</c>, then the subtitles. Empty for none. Only used while <see cref="TracksWipe"/> is on.
+        /// </summary>
+        public IReadOnlyList<string> LastSurvivorLines { get; set; } = Array.Empty<string>();
     }
 }

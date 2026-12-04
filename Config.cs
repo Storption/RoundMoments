@@ -50,6 +50,9 @@
         [Description("Whether a Scientists team wipe triggers a team wipe announcement too. Only applies while TeamWipeEnabled is on.")]
         public bool TeamWipeIncludeScientists { get; set; } = true;
 
+        [Description("Whether CASSIE announces a team down to its last living member, by a death. The lines are in the translation file (last_survivor_...).")]
+        public bool LastSurvivorEnabled { get; set; } = true;
+
         [Description("How long, in seconds, the round-end summary broadcast stays visible.")]
         public int RoundSummaryDuration { get; set; } = 10;
 
