@@ -16,7 +16,8 @@
         private static readonly Dictionary<int, DateTime> LifeStartTimes = new();
         private static readonly Dictionary<(int, int), int> KillPairs = new();
         private static readonly Dictionary<int, float> DamageDealt = new();
-        private static readonly Dictionary<int, bool> HasKilled = new();
+        private static readonly Dictionary<int, int> Kills = new();
+        private static readonly Dictionary<int, int> Deaths = new();
         private static readonly Dictionary<int, string> LastAttackColors = new();
         private static readonly Dictionary<int, Score> HumanKills = new();
         private static readonly Dictionary<int, Score> ScpKills = new();
@@ -65,7 +66,8 @@
             LifeStartTimes.Clear();
             KillPairs.Clear();
             DamageDealt.Clear();
-            HasKilled.Clear();
+            Kills.Clear();
+            Deaths.Clear();
             LastAttackColors.Clear();
             HumanKills.Clear();
             ScpKills.Clear();
@@ -101,7 +103,8 @@
             int id = ev.Player.Id;
             LifeStartTimes.Remove(id);
             DamageDealt.Remove(id);
-            HasKilled.Remove(id);
+            Kills.Remove(id);
+            Deaths.Remove(id);
             LastAttackColors.Remove(id);
             HumanKills.Remove(id);
             ScpKills.Remove(id);
@@ -142,6 +145,13 @@
 
             int victimId = ev.Player.Id;
 
+            // Scripted kills can raise Died for someone already dead.
+            if (ev.TargetOldRole.GetTeam() != Team.Dead)
+            {
+                Deaths.TryGetValue(victimId, out int deaths);
+                Deaths[victimId] = deaths + 1;
+            }
+
             if (LifeStartTimes.TryGetValue(victimId, out DateTime lifeStart))
             {
                 TimeSpan survived = DateTime.Now - lifeStart;
@@ -167,7 +177,8 @@
             if (firstScpKill is null && ev.TargetOldRole.GetTeam() == Team.SCPs && ev.TargetOldRole != RoleTypeId.Scp0492)
                 firstScpKill = (killer.Nickname, killerColor);
 
-            HasKilled[killerId] = true;
+            Kills.TryGetValue(killerId, out int kills);
+            Kills[killerId] = kills + 1;
             LastAttackColors[killerId] = killerColor;
 
             (int, int) pairKey = killerId < victimId ? (killerId, victimId) : (victimId, killerId);
@@ -231,7 +242,7 @@
                 text += Line(Translation.MostHumanDamageLine, PlayerColor.GetColoredName(humanDamage.Name, humanDamage.Color), (int)humanDamage.Value);
 
             KeyValuePair<int, float> topDamageNoKill = DamageDealt
-                .Where(kv => !HasKilled.ContainsKey(kv.Key))
+                .Where(kv => !Kills.ContainsKey(kv.Key))
                 .OrderByDescending(kv => kv.Value)
                 .FirstOrDefault();
 
@@ -242,13 +253,26 @@
             if (Config.Debug)
                 Log.Debug($"Round summary: survivor={bestSurvivor?.Name ?? "none"} ({(int)bestSurvivalTime.TotalMinutes}m {bestSurvivalTime.Seconds}s), nemesis pair kills={topPair.Value}, top damage-no-kill={topDamageNoKill.Value}.");
 
-            if (!string.IsNullOrEmpty(text))
-            {
-                string sizedText = $"<size={Config.RoundSummaryTextSizePercent}%>{text}</size>";
-                ushort duration = (ushort)Config.RoundSummaryDuration;
+            summaryBroadcast = Timing.CallDelayed(Math.Max(0, Config.RoundSummaryDelaySeconds), () => Show(text));
+        }
 
-                summaryBroadcast = Timing.CallDelayed(Math.Max(0, Config.RoundSummaryDelaySeconds), () => Map.Broadcast(duration, sizedText, global::Broadcast.BroadcastFlags.Normal, true));
+        private static void Show(string summary)
+        {
+            ushort duration = (ushort)Config.RoundSummaryDuration;
+            foreach (Player player in Player.List)
+            {
+                string text = summary + PersonalLine(player.Id);
+                if (text.Length > 0)
+                    player.Broadcast(duration, $"<size={Config.RoundSummaryTextSizePercent}%>{text}</size>", global::Broadcast.BroadcastFlags.Normal, true);
             }
+        }
+
+        private static string PersonalLine(int id)
+        {
+            Kills.TryGetValue(id, out int kills);
+            Deaths.TryGetValue(id, out int deaths);
+            DamageDealt.TryGetValue(id, out float damage);
+            return kills + deaths + damage > 0f ? Line(Translation.PersonalLine, kills, deaths, (int)damage) : string.Empty;
         }
 
         private static string Line(string format, params object[] args) => string.IsNullOrEmpty(format) ? string.Empty : string.Format(format, args) + "\n";

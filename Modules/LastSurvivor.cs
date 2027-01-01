@@ -15,7 +15,6 @@
 
         // The game announces an SCP's termination, and a second death can finish the team off, in the moment after.
         private const float Delay = 1f;
-        private const float MaxCassieWait = 15f;
 
         private static readonly Dictionary<string, int> LastPicked = new();
 
@@ -54,13 +53,13 @@
             if (team == Team.Dead || Lines(team) is not { Count: > 0 } lines)
                 return;
 
-            if (Alive(team, ev.Player) != 1)
+            if (TeamCount.Alive(team, ev.Player) != 1)
                 return;
 
             if (Config.Debug)
                 Log.Debug($"{team} is down to its last member.");
 
-            Timing.RunCoroutine(Announce(team.ToString(), lines, () => Alive(team, null) == 1), CoroutineTag);
+            Timing.RunCoroutine(Announce(team.ToString(), lines, () => TeamCount.Alive(team) == 1), CoroutineTag);
         }
 
         // Custom teams are judged on Dying, while the dying player's role is still intact, as TeamWipe does.
@@ -69,25 +68,19 @@
             if (!Config.LastSurvivorEnabled || !ev.IsAllowed || CustomTeams.Get(ev.Player) is not CustomTeam { TracksWipe: true } team || team.LastSurvivorLines.Count == 0)
                 return;
 
-            if (Members(team, ev.Player) != 1)
+            if (TeamCount.Alive(team, ev.Player) != 1)
                 return;
 
             if (Config.Debug)
                 Log.Debug($"The custom team {team.Name} is down to its last member.");
 
-            Timing.RunCoroutine(Announce(team.Name, team.LastSurvivorLines, () => Members(team, null) == 1), CoroutineTag);
+            Timing.RunCoroutine(Announce(team.Name, team.LastSurvivorLines, () => TeamCount.Alive(team) == 1), CoroutineTag);
         }
 
         private static IEnumerator<float> Announce(string key, IReadOnlyList<string> lines, System.Func<bool> stillLast)
         {
             yield return Timing.WaitForSeconds(Delay);
-
-            float waited = 0f;
-            while (Cassie.IsSpeaking && waited < MaxCassieWait)
-            {
-                yield return Timing.WaitForSeconds(0.5f);
-                waited += 0.5f;
-            }
+            yield return Timing.WaitUntilDone(CassieQueue.WaitUntilFree(), CoroutineTag);
 
             if (!Round.InProgress || !stillLast())
                 yield break;
@@ -109,30 +102,6 @@
 
             LastPicked[key] = index;
             return index;
-        }
-
-        private static int Alive(Team team, Player? leaving)
-        {
-            int count = 0;
-            foreach (Player player in Player.Dictionary.Values)
-            {
-                if (player != leaving && player.IsAlive && player.Role.Team == team)
-                    count++;
-            }
-
-            return count;
-        }
-
-        private static int Members(CustomTeam team, Player? leaving)
-        {
-            int count = 0;
-            foreach (Player player in Player.Dictionary.Values)
-            {
-                if (player != leaving && player.IsAlive && CustomTeams.IsMember(team, player))
-                    count++;
-            }
-
-            return count;
         }
 
         private static List<string>? Lines(Team team) => team switch

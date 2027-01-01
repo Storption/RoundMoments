@@ -9,10 +9,12 @@
   </PropertyGroup>
 	
   <ItemGroup>
-	  <PackageReference Include="ExMod.Exiled" Version="9.14.2" />
+	  <PackageReference Include="ExMod.Exiled" Version="10.0.0-beta1" />
   </ItemGroup>
 	
   <ItemGroup>
+	<Reference Include="Northwood.SCPSL" HintPath="$(MANAGED)\Northwood.SCPSL.dll" Private="false" />
+	<Reference Include="DigitalDust" HintPath="$(MANAGED)\DigitalDust.dll" Private="false" />
     <Reference Include="Assembly-CSharp-firstpass" HintPath="$(MANAGED)\Assembly-CSharp-firstpass.dll" Private="false" />
     <Reference Include="Mirror" HintPath="$(MANAGED)\Mirror.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(MANAGED)\UnityEngine.dll" Private="false" />

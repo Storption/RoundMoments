@@ -44,6 +44,15 @@
         [Description("The maximum health percentage (0-100) a player can have been at to qualify for a comeback callout after getting a kill.")]
         public int ComebackHealthThreshold { get; set; } = 20;
 
+        [Description("Whether ending another player's kill streak is called out to the killer. The streak has to have reached the kill streak threshold.")]
+        public bool ShutdownEnabled { get; set; } = true;
+
+        [Description("Whether several kills in quick succession (double kill, triple kill and so on) are called out to the killer.")]
+        public bool MultiKillEnabled { get; set; } = true;
+
+        [Description("The most time, in seconds, between two kills for them to count towards the same multi kill.")]
+        public float MultiKillWindow { get; set; } = 4;
+
         [Description("Whether the team wipe announcement is enabled.")]
         public bool TeamWipeEnabled { get; set; } = true;
 
@@ -64,6 +73,9 @@
 
         [Description("Whether to check for and automatically install updates.")]
         public bool AutoUpdateEnabled { get; set; } = true;
+
+        [Description("Whether to install pre-releases too, as soon as they're out. They can need a newer version of the game or EXILED than this server has. When off, a newer pre-release is only mentioned in the log.")]
+        public bool AutoUpdatePrereleases { get; set; } = false;
 
         [Description("Whether to keep a backup of the previous .dll before replacing it with an update.")]
         public bool AutoUpdateBackup { get; set; } = false;

@@ -8,26 +8,28 @@
   <a href="https://join.storption.com"><img src="https://img.shields.io/discord/1114170053949128817?style=for-the-badge&color=5865F2&logo=discord&label=Discord&logoColor=white" alt="Discord"></a>
 </p>
 
-An [EXILED](https://github.com/ExMod-Team/EXILED) plugin for SCP: Secret Laboratory that announces the notable moments of a round - kill streaks, first blood, comebacks, revenge kills, team wipes - plus a stats summary at round end.
+An [EXILED](https://github.com/ExMod-Team/EXILED) plugin for SCP: Secret Laboratory that announces the notable moments of a round - kill streaks, multi kills, first blood, comebacks, revenge kills, team wipes - plus a stats summary at round end.
 
 ## How it works
 
 - **Kill streaks** - a hint shown to a player once their consecutive kills reach a configurable threshold, resetting when they die.
+- **Shutdowns** - a hint for ending another player's kill streak, once it had reached that threshold.
+- **Multi kills** - a hint for several kills in quick succession: double kill, triple kill, quad kill and beyond, each within `multi_kill_window` seconds of the last.
 - **Death streaks** - the inverse: a message shown after too many deaths in a row without landing a kill.
 - **First blood** - a broadcast to everyone the moment the round's first kill happens.
 - **Revenge kills** - a hint when a player kills the specific person who killed them last.
 - **Comeback/underdog kills** - a hint when a player gets a kill while at critically low health.
 - **Team wipes** - a CASSIE announcement (its words and subtitles in the translation file), alarm and all, when an entire team (SCPs, Class-D, Scientists, Chaos Insurgency, or Foundation Forces) is fully eliminated by death - an escaping player recruited into another team doesn't count as a wipe. Scientists can be left out with `team_wipe_include_scientists`.
 - **Last survivor** - a CASSIE announcement when a team is down to its last living member by a death, one of three lines per team picked at random (all editable, and you can add more, in the translation file's `last_survivor_...` lists: CASSIE's words, a `|`, then the subtitles). It waits for CASSIE to finish, and is skipped if the last member dies too in the meantime. Custom teams can give their own lines. Off with `last_survivor_enabled`.
-- **Round-end summary** - a single broadcast, shown shortly after the round ends, covering the round's first blood, the first SCP killed, the first team wiped out, the first escape, the longest-surviving human, the top human and SCP killers, the biggest "nemesis" pairing (two players who killed each other at least twice), whoever dealt the most damage to SCPs, whoever dealt the most damage to humans, and whoever dealt the most damage without ever landing a kill. Any line can be turned off by leaving its translation empty.
+- **Round-end summary** - a broadcast, shown shortly after the round ends, covering the round's first blood, the first SCP killed, the first team wiped out, the first escape, the longest-surviving human, the top human and SCP killers, the biggest "nemesis" pairing (two players who killed each other at least twice), whoever dealt the most damage to SCPs, whoever dealt the most damage to humans, and whoever dealt the most damage without ever landing a kill. It ends with each player's own kills, deaths and damage, which only they see. Any line can be turned off by leaving its translation empty.
 - **Colored names** - every player name shown by this plugin uses the color of the role they had at that moment (the role they killed or died as), not whatever they are when the message appears.
-- **Auto-update** - checks this plugin's own GitHub repo for a newer release, and if found, downloads and applies it automatically, restarting the server once the current round ends.
+- **Auto-update** - checks this plugin's own GitHub repo for a newer release, and if found, downloads and applies it automatically, restarting the server once the current round ends. Pre-releases are only mentioned in the server log, unless `auto_update_prereleases` is on.
 
 *Teamkills don't count towards any kill callout or stat, and a player's side is judged by the role they had when they dealt the damage (or by their custom team, if another plugin registered one) - so a grenade that lands after its thrower died still counts. A death in the Pocket Dimension counts as a kill for the SCP-106 who sent the player there. If one kill triggers several hints, they're shown together as a single hint.*
 
 ## Requirements
 
-- [EXILED](https://github.com/ExMod-Team/EXILED) 9.14.2 or later
+- [EXILED](https://github.com/ExMod-Team/EXILED) 10.0.0 or later
 
 ## Installation
 
@@ -64,6 +66,12 @@ revenge_kill_enabled: true
 comeback_enabled: true
 # The maximum health percentage (0-100) a player can have been at to qualify for a comeback callout after getting a kill.
 comeback_health_threshold: 20
+# Whether ending another player's kill streak is called out to the killer. The streak has to have reached the kill streak threshold.
+shutdown_enabled: true
+# Whether several kills in quick succession (double kill, triple kill and so on) are called out to the killer.
+multi_kill_enabled: true
+# The most time, in seconds, between two kills for them to count towards the same multi kill.
+multi_kill_window: 4
 # Whether the team wipe announcement is enabled.
 team_wipe_enabled: true
 # Whether a Scientists team wipe triggers a team wipe announcement too. Only applies while TeamWipeEnabled is on.
@@ -78,6 +86,8 @@ round_summary_delay_seconds: 1
 round_summary_text_size_percent: 65
 # Whether to check for and automatically install updates.
 auto_update_enabled: true
+# Whether to install pre-releases too, as soon as they're out. They can need a newer version of the game or EXILED than this server has. When off, a newer pre-release is only mentioned in the log.
+auto_update_prereleases: false
 # Whether to keep a backup of the previous .dll before replacing it with an update.
 auto_update_backup: false
 # Whether to automatically restart the server once the current round ends, to apply a downloaded update. Never restarts mid-round.

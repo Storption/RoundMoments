@@ -5,12 +5,14 @@
     using Exiled.Events.EventArgs.Player;
     using PlayerRoles;
     using RoundMoments.API;
+    using UnityEngine;
 
     public static class KillTracking
     {
         private static readonly Dictionary<int, int> KillStreaks = new();
         private static readonly Dictionary<int, int> DeathStreaks = new();
         private static readonly Dictionary<int, int> LastKilledBy = new();
+        private static readonly Dictionary<int, (int Kills, float LastKill)> MultiKills = new();
         private static bool firstBloodHappened;
 
         private static Config Config => Plugin.Instance!.Config;
@@ -35,6 +37,7 @@
             KillStreaks.Clear();
             DeathStreaks.Clear();
             LastKilledBy.Clear();
+            MultiKills.Clear();
             firstBloodHappened = false;
         }
 
@@ -45,8 +48,8 @@
 
             int victimId = ev.Player.Id;
 
-            if (KillStreaks.ContainsKey(victimId))
-                KillStreaks[victimId] = 0;
+            KillStreaks.TryGetValue(victimId, out int endedStreak);
+            KillStreaks.Remove(victimId);
 
             Player? killer = KillCredit.GetKiller(ev, out RoleTypeId killerRole);
             if (killer is null)
@@ -109,11 +112,30 @@
                 }
             }
 
-            DeathStreaks[killerId] = 0;
+            if (Config.MultiKillEnabled && Translation.MultiKillNames.Count > 0)
+            {
+                MultiKills.TryGetValue(killerId, out (int Kills, float LastKill) multi);
+                int kills = Time.time - multi.LastKill <= Config.MultiKillWindow ? multi.Kills + 1 : 1;
+                MultiKills[killerId] = (kills, Time.time);
+
+                if (kills >= 2)
+                    killerHints.Add(string.Format(Translation.MultiKillHint, Translation.MultiKillNames[Math.Min(kills - 2, Translation.MultiKillNames.Count - 1)], kills));
+            }
+
+            string victimName = PlayerColor.GetColoredName(victim.Nickname, PlayerColor.Get(ev.TargetOldRole, victimTeam));
+            if (Config.ShutdownEnabled && endedStreak >= Config.KillStreakThreshold)
+            {
+                killerHints.Add(string.Format(Translation.ShutdownHint, victimName, endedStreak));
+
+                if (Config.Debug)
+                    Log.Debug($"{killer.Nickname} ended {victim.Nickname}'s {endedStreak}-kill streak.");
+            }
+
+            DeathStreaks.Remove(killerId);
 
             if (Config.RevengeKillEnabled && LastKilledBy.TryGetValue(killerId, out int killersLastKillerId) && killersLastKillerId == victimId)
             {
-                killerHints.Add(string.Format(Translation.RevengeKillHint, PlayerColor.GetColoredName(victim.Nickname, PlayerColor.Get(ev.TargetOldRole, victimTeam))));
+                killerHints.Add(string.Format(Translation.RevengeKillHint, victimName));
                 LastKilledBy.Remove(killerId);
 
                 if (Config.Debug)
@@ -144,6 +166,7 @@
             KillStreaks.Remove(id);
             DeathStreaks.Remove(id);
             LastKilledBy.Remove(id);
+            MultiKills.Remove(id);
         }
 
         private static void ShowPositionedHint(Player player, string message)

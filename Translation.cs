@@ -45,6 +45,24 @@
         [Description("The hint shown to a player who gets a kill while at critically low health. {0} is their current health.")]
         public string ComebackHint { get; set; } = "<color=#00FF00>Incredible!</color> You got a kill at only {0} HP.";
 
+        [Description("The hint shown to a player who ends someone's kill streak. {0} is that player's name, {1} is the streak they were on.")]
+        public string ShutdownHint { get; set; } = "<color=#FF4D4D>Shutdown!</color> You ended {0}'s {1}-kill streak.";
+
+        [Description("The hint shown to a player for several kills in quick succession. {0} is its name from multi_kill_names, {1} is the number of kills.")]
+        public string MultiKillHint { get; set; } = "<color=#FF4D4D>{0}</color>";
+
+        [Description("The names of multi kills, starting at two kills. The last one is used for any more than that.")]
+        public List<string> MultiKillNames { get; set; } = new()
+        {
+            "Double kill!",
+            "Triple kill!",
+            "Quad kill!",
+            "Unstoppable!",
+        };
+
+        [Description("The last line of the round-end summary, which each player sees with their own numbers. {0} is their kills, {1} is their deaths, {2} is the damage they dealt. Not shown to players with none of them.")]
+        public string PersonalLine { get; set; } = "<color=#FF96DE>Your round:</color> kills <color=yellow>{0}</color>, deaths <color=yellow>{1}</color>, damage <color=yellow>{2}</color>";
+
         [Description("The line in the round-end summary reporting who survived the longest. {0} is the player's name, {1} is minutes, {2} is seconds.")]
         public string LongestSurvivalLine { get; set; } = "<color=#FFA500>Longest survivor:</color> {0} <color=yellow>({1}m {2}s)</color>";
 

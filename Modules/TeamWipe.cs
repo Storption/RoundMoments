@@ -1,7 +1,6 @@
 ﻿namespace RoundMoments.Modules
 {
     using System.Collections.Generic;
-    using System.Linq;
     using Exiled.API.Features;
     using Exiled.Events.EventArgs.Player;
     using MEC;
@@ -58,7 +57,7 @@
             if (ev.NewRole != RoleTypeId.Spectator)
                 return;
 
-            if (Player.List.Count(p => p.Role.Team == ev.Player.Role.Team) > 1)
+            if (TeamCount.Alive(ev.Player.Role.Team, ev.Player) > 0)
                 return;
 
             Team wipedTeam = ev.Player.Role.Team;
@@ -93,7 +92,7 @@
             if (!Config.TeamWipeEnabled || !ev.IsAllowed || CustomTeams.Get(ev.Player) is not CustomTeam { TracksWipe: true } team)
                 return;
 
-            if (Player.List.Any(player => player != ev.Player && player.IsAlive && CustomTeams.IsMember(team, player)))
+            if (TeamCount.Alive(team, ev.Player) > 0)
                 return;
 
             firstWipeTeamName ??= team.Name;
@@ -111,13 +110,7 @@
             if (waitForCassie)
             {
                 yield return Timing.WaitForSeconds(1f);
-
-                float waited = 0f;
-                while (Cassie.IsSpeaking && waited < 15f)
-                {
-                    yield return Timing.WaitForSeconds(0.5f);
-                    waited += 0.5f;
-                }
+                yield return Timing.WaitUntilDone(CassieQueue.WaitUntilFree(), CoroutineTag);
             }
 
             Cassie.MessageTranslated(cassie, subtitle, true);

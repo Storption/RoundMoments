@@ -1,6 +1,7 @@
 ﻿namespace RoundMoments.Modules
 {
     using System;
+    using System.Collections.Generic;
     using System.IO;
     using System.Net;
     using System.Net.Http;
@@ -63,10 +64,10 @@
 
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 
-            (string Tag, string DownloadUrl, string? Sha256)? latestRelease;
+            List<Release> releases;
             try
             {
-                latestRelease = await GetLatestReleaseAsync(client);
+                releases = await GetReleasesAsync(client);
             }
             catch (Exception ex)
             {
@@ -74,50 +75,48 @@
                 return;
             }
 
-            if (latestRelease is null)
+            if (releases.Count == 0)
             {
                 if (config.Debug)
-                    Log.Debug("[AutoUpdate] Could not find a release or a matching .dll asset.");
+                    Log.Debug("[AutoUpdate] Could not find a release with a matching .dll asset.");
 
                 return;
             }
 
-            if (!TryParseVersion(latestRelease.Value.Tag, out Version? latestVersion) || latestVersion is null)
+            string? installedSha256 = GetInstalledSha256();
+            Release? installed = installedSha256 is null ? null : releases.Find(release => string.Equals(release.Sha256, installedSha256, StringComparison.OrdinalIgnoreCase));
+            Release current = installed ?? new Release(currentVersion);
+            Release newest = releases[0];
+            Release? latest = config.AutoUpdatePrereleases ? newest : releases.Find(release => !release.IsPrerelease);
+
+            if (latest is null || latest.CompareTo(current) <= 0)
             {
-                if (config.Debug)
-                    Log.Debug($"[AutoUpdate] Could not parse version from tag '{latestRelease.Value.Tag}'.");
+                if (installed is not null && installed.Version > currentVersion)
+                    Log.Warn($"[AutoUpdate] The {installed} release's .dll is already installed, but the loaded plugin reports v{currentVersion}. Restart the server if it hasn't restarted since the update; otherwise the release was built before its version was bumped and needs re-uploading.");
+                else if (newest.CompareTo(current) > 0)
+                    Log.Info($"[AutoUpdate] No update to install (current={current}, latest={newest}). {newest} is a pre-release and auto_update_prereleases is off.");
+                else
+                    Log.Info($"[AutoUpdate] Already up to date (current={current}, latest={newest}).");
 
                 return;
             }
 
-            if (latestVersion <= currentVersion)
+            if (latest.Sha256 is null)
             {
-                Log.Info($"[AutoUpdate] Already up to date (current=v{currentVersion}, latest=v{latestVersion}).");
+                Log.Warn($"[AutoUpdate] {latest} is available but the release has no SHA-256 digest to verify against - skipping the update.");
                 return;
             }
 
-            if (latestRelease.Value.Sha256 is null)
-            {
-                Log.Warn($"[AutoUpdate] v{latestVersion} is available but the release has no SHA-256 digest to verify against - skipping the update.");
-                return;
-            }
-
-            if (string.Equals(GetInstalledSha256(), latestRelease.Value.Sha256, StringComparison.OrdinalIgnoreCase))
-            {
-                Log.Warn($"[AutoUpdate] The v{latestVersion} release's .dll is already installed, but the loaded plugin reports v{currentVersion}. Restart the server if it hasn't restarted since the update; otherwise the release was built before its version was bumped and needs re-uploading.");
-                return;
-            }
-
-            Log.Info($"[AutoUpdate] Newer release found - v{currentVersion} -> v{latestVersion}. Downloading...");
+            Log.Info($"[AutoUpdate] Newer release found - {current} -> {latest}. Downloading...");
 
             if (Interlocked.CompareExchange(ref downloadingFlag, 1, 0) != 0)
                 return;
 
             try
             {
-                byte[] newDllBytes = await client.GetByteArrayAsync(latestRelease.Value.DownloadUrl);
+                byte[] newDllBytes = await client.GetByteArrayAsync(latest.DownloadUrl);
 
-                if (!string.Equals(ComputeSha256(newDllBytes), latestRelease.Value.Sha256, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(ComputeSha256(newDllBytes), latest.Sha256, StringComparison.OrdinalIgnoreCase))
                 {
                     Log.Error("[AutoUpdate] The downloaded file failed its SHA-256 check - update aborted.");
                     return;
@@ -189,38 +188,49 @@
             Map.Broadcast(15, string.Format(message, GitHubRepo));
         }
 
-        private static async Task<(string Tag, string DownloadUrl, string? Sha256)?> GetLatestReleaseAsync(HttpClient client)
+        private static async Task<List<Release>> GetReleasesAsync(HttpClient client)
         {
-            string url = $"https://api.github.com/repos/{GitHubOwner}/{GitHubRepo}/releases/latest";
-            byte[] json = await client.GetByteArrayAsync(url);
+            return ParseReleases(await client.GetByteArrayAsync($"https://api.github.com/repos/{GitHubOwner}/{GitHubRepo}/releases"));
+        }
 
-            XElement release;
+        private static List<Release> ParseReleases(byte[] json)
+        {
+            XElement root;
             using (XmlDictionaryReader reader = JsonReaderWriterFactory.CreateJsonReader(json, XmlDictionaryReaderQuotas.Max))
-                release = XElement.Load(reader);
+                root = XElement.Load(reader);
 
-            string? tag = release.Element("tag_name")?.Value;
-            if (string.IsNullOrWhiteSpace(tag))
-                return null;
+            List<Release> releases = new();
+            foreach (XElement element in root.Elements())
+            {
+                if (element.Element("draft")?.Value != "true" && ParseRelease(element) is Release release)
+                    releases.Add(release);
+            }
 
-            XElement? asset = release.Element("assets")?.Elements()
+            releases.Sort((left, right) => right.CompareTo(left));
+            return releases;
+        }
+
+        private static Release? ParseRelease(XElement element)
+        {
+            XElement? asset = element.Element("assets")?.Elements()
                 .FirstOrDefault(a => string.Equals(a.Element("name")?.Value, DllFileName, StringComparison.OrdinalIgnoreCase));
 
             string? downloadUrl = asset?.Element("browser_download_url")?.Value;
-            if (string.IsNullOrWhiteSpace(downloadUrl))
+            string[] tag = (element.Element("tag_name")?.Value ?? string.Empty).TrimStart('v', 'V').Split(new[] { '-' }, 2);
+            if (string.IsNullOrWhiteSpace(downloadUrl) || !Version.TryParse(tag[0], out Version? version))
                 return null;
 
+            string label = tag.Length > 1 ? tag[1] : string.Empty;
             string? digest = asset!.Element("digest")?.Value;
-            string? sha256 = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
-                ? digest.Substring("sha256:".Length)
-                : null;
 
-            return (tag!, downloadUrl!, sha256);
-        }
-
-        private static bool TryParseVersion(string tag, out Version? version)
-        {
-            string cleaned = tag.TrimStart('v', 'V');
-            return Version.TryParse(cleaned, out version);
+            return new Release(version, label)
+            {
+                IsPrerelease = label.Length > 0 || element.Element("prerelease")?.Value == "true",
+                DownloadUrl = downloadUrl!,
+                Sha256 = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                    ? digest.Substring("sha256:".Length)
+                    : null,
+            };
         }
 
         // Null when the file can't be read, so the update still goes ahead.
@@ -240,6 +250,49 @@
         {
             using SHA256 sha256 = SHA256.Create();
             return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", string.Empty);
+        }
+
+        private sealed class Release
+        {
+            private readonly string label;
+
+            public Release(Version version, string label = "")
+            {
+                Version = version;
+                this.label = label;
+            }
+
+            public Version Version { get; }
+
+            public bool IsPrerelease { get; set; }
+
+            public string DownloadUrl { get; set; } = string.Empty;
+
+            public string? Sha256 { get; set; }
+
+            public int CompareTo(Release other)
+            {
+                int result = Version.CompareTo(other.Version);
+                if (result != 0)
+                    return result;
+
+                // A final release comes after its own pre-releases.
+                if (label.Length == 0 || other.label.Length == 0)
+                    return other.label.Length.CompareTo(label.Length);
+
+                string[] parts = label.Split('.');
+                string[] otherParts = other.label.Split('.');
+                for (int i = 0; i < Math.Min(parts.Length, otherParts.Length) && result == 0; i++)
+                {
+                    result = int.TryParse(parts[i], out int number) && int.TryParse(otherParts[i], out int otherNumber)
+                        ? number.CompareTo(otherNumber)
+                        : string.CompareOrdinal(parts[i], otherParts[i]);
+                }
+
+                return result != 0 ? result : parts.Length.CompareTo(otherParts.Length);
+            }
+
+            public override string ToString() => label.Length == 0 ? $"v{Version}" : $"v{Version}-{label}";
         }
     }
 }
